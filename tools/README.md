@@ -64,3 +64,14 @@ The current graph pulls two versions each of windows-sys and windows-link
 through separate upstream packages. Keep duplicate warnings visible until
 the upstream version requirements converge. Review the paths with
 `cargo tree --locked --target all --duplicates`.
+
+## Candidate verification
+
+Run `python tools/check_candidate.py path/to/shachofen` with Python 3.12.
+The script uses the standard library and runs the CLI as a subprocess.
+It verifies the decoded payloads of all golden games, file round trips,
+overwrite refusal and preservation after a failed forced replacement.
+It also records the median and maximum time to the first stdout byte over
+ten processes for each direction using the 895-byte PNG. These timings
+include process startup. The candidate workflow tests the executable
+extracted from the archive before uploading it.

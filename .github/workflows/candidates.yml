@@ -26,6 +26,9 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: rustup target add "$TARGET"
       - run: cargo test --workspace --locked --target "$TARGET"
       - run: cargo build --release --locked --target "$TARGET"
@@ -34,10 +37,10 @@ jobs:
           exe=shachofen
           if [[ "$RUNNER_OS" == Windows ]]; then exe=shachofen.exe; fi
           cp "target/$TARGET/release/$exe" .
-          "./$exe" encode legacy/test/krabs.png sample.pgn
-          "./$exe" decode sample.pgn sample.png
-          cmp legacy/test/krabs.png sample.png
           tar -czf "shachofen-$TARGET.tar.gz" "$exe" README.md LICENSE
+          mkdir unpacked
+          tar -xzf "shachofen-$TARGET.tar.gz" -C unpacked
+          python tools/check_candidate.py "unpacked/$exe"
           python -c 'import hashlib,glob; p=glob.glob("shachofen-*.tar.gz")[0]; print(hashlib.sha256(open(p,"rb").read()).hexdigest(),p,sep="  ")' > "shachofen-$TARGET.tar.gz.sha256"
       - uses: actions/upload-artifact@v4
         with:
