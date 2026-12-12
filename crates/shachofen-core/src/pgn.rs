@@ -2,6 +2,22 @@
 use crate::{Error, add};
 use std::io::{BufRead, BufReader, Read};
 
+fn quoted(value: &str) -> bool {
+    let Some(body) = value.strip_prefix('"').and_then(|v| v.strip_suffix('"')) else {
+        return false;
+    };
+    let mut chars = body.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' if matches!(chars.next(), Some('\\' | '"')) => {}
+            '\\' | '"' => return false,
+            _ if c.is_control() => return false,
+            _ => {}
+        }
+    }
+    true
+}
+
 pub enum Event<'a> {
     Start,
     Move(&'a str),
@@ -13,7 +29,8 @@ pub fn parse(
 ) -> Result<u64, Error> {
     let mut src = BufReader::new(input);
     let mut line = String::new();
-    let (mut active, mut played, mut seen) = (false, false, false);
+    let (mut active, mut seen) = (false, false);
+    let mut ply = 0u32;
     let mut needs_move = false;
     let mut bytes = 0;
     loop {
@@ -36,7 +53,7 @@ pub fn parse(
             continue;
         }
         if text.starts_with('[') {
-            if played || needs_move {
+            if ply != 0 || needs_move {
                 return Err(Error::Invalid("missing result"));
             }
             let (name, value) = text
@@ -46,9 +63,7 @@ pub fn parse(
             let value = value.trim();
             if name.is_empty()
                 || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
-                || value.len() < 2
-                || !value.starts_with('"')
-                || !value.ends_with('"')
+                || !quoted(value)
                 || name == "FEN"
                 || name == "SetUp"
             {
@@ -74,13 +89,17 @@ pub fn parse(
                 }
                 receive(Event::End)?;
                 active = false;
-                played = false;
+                ply = 0;
                 seen = true;
                 continue;
             }
             let mut san = token;
             if let Some((number, rest)) = token.split_once('.') {
-                if needs_move || number.is_empty() || !number.bytes().all(|c| c.is_ascii_digit()) {
+                if needs_move
+                    || !number.bytes().all(|c| c.is_ascii_digit())
+                    || number.parse::<u32>().ok() != Some(ply / 2 + 1)
+                    || rest.starts_with("..") != (ply % 2 == 1)
+                {
                     return Err(Error::Invalid("bad move number"));
                 }
                 san = rest.strip_prefix("..").unwrap_or(rest);
@@ -94,7 +113,7 @@ pub fn parse(
             }
             receive(Event::Move(san))?;
             needs_move = false;
-            played = true;
+            ply = ply.checked_add(1).ok_or(Error::Invalid("too many moves"))?;
         }
     }
     if active || !seen {

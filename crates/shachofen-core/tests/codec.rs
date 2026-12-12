@@ -40,3 +40,54 @@ fn rejects_oversized_lines() {
     let bytes = vec![b' '; 65537];
     assert!(decode(&bytes[..], std::io::sink(), &Default::default()).is_err());
 }
+
+#[test]
+fn tags_and_move_numbers() {
+    use shachofen_core::pgn::parse;
+    for text in [
+        "[Event \"x\" \"y\"]\n*",
+        "[Site \"unterminated\\\"]\n*",
+        "0. a3 a5 *",
+        "1... a3 a5 *",
+        "1. a3 2... a5 *",
+        "1. a3 a5 1. a4 *",
+        "4294967296. a3 *",
+    ] {
+        assert!(parse(text.as_bytes(), |_| Ok(())).is_err(), "{text}");
+    }
+    let valid = "[Event \"a\\\"b\"]\r\n1.a3 1...a5 *\n\n1. a3 a5 *";
+    assert!(parse(valid.as_bytes(), |_| Ok(())).is_ok());
+}
+
+#[test]
+fn bit_io_retries_interrupts_and_reports_errors() {
+    use shachofen_core::bits::{BitReader, BitWriter};
+    use std::io::{self, ErrorKind, Read, Write};
+    struct Stream(u8);
+    impl Read for Stream {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            self.0 += 1;
+            match self.0 {
+                1 => Err(ErrorKind::Interrupted.into()),
+                2 => {
+                    buf[0] = 0xad;
+                    Ok(1)
+                }
+                _ => Err(ErrorKind::BrokenPipe.into()),
+            }
+        }
+    }
+    impl Write for Stream {
+        fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+            Err(ErrorKind::WriteZero.into())
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+    let mut r = BitReader::new(Stream(0));
+    assert_eq!(r.take_bits(8).unwrap(), (0xad, 8));
+    assert_eq!(r.take_bits(1).unwrap_err().kind(), ErrorKind::BrokenPipe);
+    let mut w = BitWriter::new(Stream(0));
+    assert_eq!(w.push(0, 8).unwrap_err().kind(), ErrorKind::WriteZero);
+}
