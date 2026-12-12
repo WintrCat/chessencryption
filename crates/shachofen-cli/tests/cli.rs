@@ -93,3 +93,13 @@ fn non_utf8_paths_and_missing_source() {
         .success()
         .stdout(vec![0xff]);
 }
+
+#[test]
+fn inspect() {
+    cli()
+        .args(["inspect", "-"])
+        .write_stdin("1. a3 a5 *")
+        .assert()
+        .success()
+        .stdout("games=1 moves=2 bits=8 payload_bytes=1\n");
+}

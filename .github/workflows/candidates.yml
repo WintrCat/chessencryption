@@ -1,0 +1,46 @@
+name: Build candidate archives
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.target }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add "$TARGET"
+      - run: cargo test --workspace --locked --target "$TARGET"
+      - run: cargo build --release --locked --target "$TARGET"
+      - name: Smoke test binary and archive with checksum
+        run: |
+          exe=shachofen
+          if [[ "$RUNNER_OS" == Windows ]]; then exe=shachofen.exe; fi
+          cp "target/$TARGET/release/$exe" .
+          "./$exe" encode legacy/test/krabs.png sample.pgn
+          "./$exe" decode sample.pgn sample.png
+          cmp legacy/test/krabs.png sample.png
+          tar -czf "shachofen-$TARGET.tar.gz" "$exe" README.md LICENSE
+          python -c 'import hashlib,glob; p=glob.glob("shachofen-*.tar.gz")[0]; print(hashlib.sha256(open(p,"rb").read()).hexdigest(),p,sep="  ")' > "shachofen-$TARGET.tar.gz.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shachofen-${{ matrix.target }}
+          path: shachofen-*.tar.gz*
+          if-no-files-found: error

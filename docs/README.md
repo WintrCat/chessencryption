@@ -7,7 +7,9 @@ Project documentation for **Shachofen** (Chess Encryption).
 | [roadmap.md](roadmap.md) | Detailed plan for rewriting the project in Rust: goals, architecture, milestones, testing, performance, risks, timeline, the full format v2 design (AEAD, header, arithmetic coding, erasure coding), and the versioning/release policy |
 | [v1-criteria.md](v1-criteria.md) | Testable release gate for Rust `1.0.0` (format v0): compatibility, CLI, performance, quality, testing, documentation and release criteria |
 | [format-v0.md](format-v0.md) | Normative specification of the current bit format, including quirks, the compatibility contract and the test-vector appendix |
-| [architecture.md](architecture.md) | Audit of the original Python implementation, measured baseline and pain points |
+| [architecture.md](architecture.md) | Rust codec design, local performance and the frozen Python baseline |
+
+[Verification guide](../tools/README.md) covers the oracle, cross-language tests, benchmarks and fuzzing.
 
 ## Project policies
 

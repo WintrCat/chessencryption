@@ -20,6 +20,9 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Count games, moves and recovered v0 payload bits without saving the payload.
+    #[command(after_help=HELP)]
+    Inspect { input: PathBuf },
     /// Convert bytes to chess games.
     #[command(after_help=HELP)]
     Encode(Paths),
@@ -52,19 +55,34 @@ struct Paths {
     #[arg(long, default_value = "v0")]
     format: String,
 }
+fn open_input(path: &std::path::Path) -> io::Result<Box<dyn Read>> {
+    if path.as_os_str() == "-" {
+        Ok(Box::new(io::stdin().lock()))
+    } else {
+        Ok(Box::new(File::open(path)?))
+    }
+}
 fn run() -> Result<(), Error> {
     let (args, mode) = match Cli::parse().command {
+        Action::Inspect { input } => {
+            let stats = decode(open_input(&input)?, io::sink(), &DecodeOptions::default())?;
+            writeln!(
+                io::stdout().lock(),
+                "games={} moves={} bits={} payload_bytes={}",
+                stats.games,
+                stats.moves,
+                u128::from(stats.bytes_out) * 8,
+                stats.bytes_out
+            )?;
+            return Ok(());
+        }
         Action::Encode(p) => (p, None),
         Action::Decode { paths, strict_v0 } => (paths, Some(strict_v0)),
     };
     if args.format != "v0" {
         return Err(Error::Invalid("unsupported format (expected v0)"));
     }
-    let input: Box<dyn Read> = if args.input.as_os_str() == "-" {
-        Box::new(io::stdin().lock())
-    } else {
-        Box::new(File::open(&args.input)?)
-    };
+    let input = open_input(&args.input)?;
     let last = Cell::new(Instant::now());
     let report = |s: &Stats| {
         if last.get().elapsed() > Duration::from_millis(300) {

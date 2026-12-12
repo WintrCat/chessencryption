@@ -1,6 +1,6 @@
 # Rust rewrite roadmap
 
-> **Status:** planning · **Owner:** RUdolf1517 · **Last updated:** 2026-12-07
+> **Status:** v0 codec implemented, release validation in progress · **Owner:** RUdolf1517 · **Last updated:** 2026-12-13
 >
 > Reference implementation: [`legacy/`](../legacy) (Python 3 + python-chess 2.0.0)
 > Format specification: [`format-v0.md`](format-v0.md)
@@ -233,6 +233,14 @@ it accepts every PGN produced by python-chess, including games with zero moves
 
 ## 7. Milestones
 
+Development status (2026-12-13): checks below track implementation tasks.
+Release approval still requires [the acceptance gate](v1-criteria.md).
+The v0 engine uses MIT-licensed cozy-chess in place of the proposed GPL
+dependency. The core accepts a borrowed progress callback. The bounded
+mainline parser and parallel replay are described in [architecture.md](architecture.md).
+The optional nightly oracle schedule remains deferred.
+
+
 Estimates assume one developer working part-time. Each milestone is a separate
 branch merged into `main` after its acceptance criteria pass.
 
@@ -261,10 +269,10 @@ shachofen-cli -- --help` works.
 
 ### M2 — Bit primitives and format math (1 day)
 
-- [ ] `BitReader` / `BitWriter` with MSB-first semantics, no allocation.
-- [ ] `chunk_width(legal_moves: u32) -> u32` = integer `floor(log2)`.
-- [ ] Unit tests for bit order, cross-byte reads, truncation, zero width.
-- [ ] Property test: writing arbitrary `(value, width)` then reading returns
+- [x] `BitReader` / `BitWriter` with MSB-first semantics, no allocation.
+- [x] `chunk_width(legal_moves: u32) -> u32` = integer `floor(log2)`.
+- [x] Unit tests for bit order, cross-byte reads, truncation, zero width.
+- [x] Property test: writing arbitrary `(value, width)` then reading returns
       the same value and advances the cursor correctly.
 
 **Acceptance:** 100% branch coverage of `bits.rs`; no panics on malformed
@@ -272,13 +280,13 @@ widths.
 
 ### M3 — Rules adapter (2–3 days)
 
-- [ ] `shakmaty` position wrapper, legal move enumeration, UCI serialization.
-- [ ] Lexicographic UCI sort, including promotions and castling.
-- [ ] `is_insufficient_material` ported/verified against python-chess.
-- [ ] Fifty-move and threefold-repetition detection verified against
+- [x] `cozy-chess` position wrapper, legal move enumeration, UCI serialization.
+- [x] Lexicographic UCI sort, including promotions and castling.
+- [x] `is_insufficient_material` ported/verified against python-chess.
+- [x] Fifty-move and threefold-repetition detection verified against
       python-chess.
-- [ ] `is_terminal()` = `legal ≤ 1 || insufficient || claimable draw`.
-- [ ] Differential test over ≥ 10,000 random games: for each position compare
+- [x] `is_terminal()` = `legal ≤ 1 || insufficient || claimable draw`.
+- [x] Differential test over ≥ 10,000 random games: for each position compare
       legal move set, sorted UCI list, terminal predicate.
 
 **Acceptance:** zero divergences on the corpus. Any known, intentional
@@ -287,12 +295,12 @@ test.
 
 ### M4 — Encoder parity (2–3 days)
 
-- [ ] Streaming encoder per §6.1.
-- [ ] Emit one game per terminal condition; reset the board; join with blank
+- [x] Streaming encoder per §6.1.
+- [x] Emit one game per terminal condition; reset the board; join with blank
       line.
-- [ ] Reproduce Q1 (zero-width move plays nothing) and empty-input behaviour.
-- [ ] `EncodeStats`.
-- [ ] Unit tests: 0, 1, 2, 3, 4, 7, 8, 9, 16, 255, 256 bytes; all-`0x00`,
+- [x] Reproduce Q1 (zero-width move plays nothing) and empty-input behaviour.
+- [x] `EncodeStats`.
+- [x] Unit tests: 0, 1, 2, 3, 4, 7, 8, 9, 16, 255, 256 bytes; all-`0x00`,
       all-`0xFF`, random.
 
 **Acceptance:** C4 holds against the Python encoder on all fixtures; C2 holds
@@ -300,28 +308,28 @@ for every fixture.
 
 ### M5 — Decoder parity (2–3 days)
 
-- [ ] Streaming decoder per §6.2 with pending last move.
-- [ ] Strict v0 mode reproducing Q2.
-- [ ] Reject illegal moves, malformed PGN and truncated games with typed
+- [x] Streaming decoder per §6.2 with pending last move.
+- [x] Strict v0 mode reproducing Q2.
+- [x] Reject illegal moves, malformed PGN and truncated games with typed
       errors.
-- [ ] Handle zero-move games.
-- [ ] `DecodeStats`.
+- [x] Handle zero-move games.
+- [x] `DecodeStats`.
 
 **Acceptance:** C1 and C3 hold on all fixtures, including the last-move
 truncation cases; decoded SHA-256 matches the oracle.
 
 ### M6 — CLI (1–2 days)
 
-- [ ] `shachofen encode <input> <output>` and `shachofen decode <input> <output>`.
-- [ ] `-` for stdin/stdout; never mix progress into stdout when output is `-`.
-- [ ] `--force` to overwrite, refuse by default.
-- [ ] `--quiet`, `--stats`, `--strict-v0` (decode), `--format v0`.
-- [ ] Atomic output: write to a temp file in the destination directory, fsync,
+- [x] `shachofen encode <input> <output>` and `shachofen decode <input> <output>`.
+- [x] `-` for stdin/stdout; never mix progress into stdout when output is `-`.
+- [x] `--force` to overwrite, refuse by default.
+- [x] `--quiet`, `--stats`, `--strict-v0` (decode), `--format v0`.
+- [x] Atomic output: write to a temp file in the destination directory, fsync,
       rename on success; remove temp on failure.
-- [ ] Exit codes: `0` ok, `1` I/O, `2` usage, `3` invalid PGN/format,
+- [x] Exit codes: `0` ok, `1` I/O, `2` usage, `3` invalid PGN/format,
       `4` illegal move/rules.
-- [ ] Progress on stderr only when it is a TTY.
-- [ ] `inspect <file.pgn>` (optional but useful): games, moves, bits, estimated
+- [x] Progress on stderr only when it is a TTY.
+- [x] `inspect <file.pgn>` (optional but useful): games, moves, bits, estimated
       payload size.
 
 **Acceptance:** CLI golden tests via `assert_cmd`; no partial files on error;
@@ -329,31 +337,31 @@ truncation cases; decoded SHA-256 matches the oracle.
 
 ### M7 — Verification suite (2–3 days)
 
-- [ ] Checked-in fixture corpus (§8) with SHA-256 manifest.
-- [ ] Differential harness: Python oracle ↔ Rust for every fixture in both
+- [x] Checked-in fixture corpus (§8) with SHA-256 manifest.
+- [x] Differential harness: Python oracle ↔ Rust for every fixture in both
       directions.
-- [ ] Property test: `rust_decode(rust_encode(x)) == x` for arbitrary `x`.
-- [ ] Fuzz target `decode` (cargo-fuzz): no panic, only `Error`.
-- [ ] Fuzz target `pgn` parser: no panic on arbitrary bytes.
-- [ ] Cross-platform CI matrix.
+- [x] Property test: `rust_decode(rust_encode(x)) == x` for arbitrary `x`.
+- [x] Fuzz target `decode` (cargo-fuzz): no panic, only `Error`.
+- [x] Fuzz target `pgn` parser: no panic on arbitrary bytes.
+- [x] Cross-platform CI matrix.
 - [ ] Optional: run the oracle on a nightly job.
 
 **Acceptance:** ≥ 24 h fuzzing without a crash; all C1–C6 green.
 
 ### M8 — Performance (2–3 days)
 
-- [ ] Criterion benchmarks: encode/decode for 1 KiB, 1 MiB, 10 MiB.
-- [ ] Replace per-move `String`/`Vec<String>` with a fixed-capacity move list
+- [x] Criterion benchmarks: encode/decode for 1 KiB, 1 MiB, 10 MiB.
+- [x] Replace per-move `String`/`Vec<String>` with a fixed-capacity move list
       and compact sort keys.
-- [ ] Reuse `Position`, move list and PGN buffer across plies.
-- [ ] `BufWriter` with a ≥ 1 MiB buffer; avoid intermediate `String` for SAN
+- [x] Reuse board and PGN buffers with stack-allocated move storage.
+- [x] `BufWriter` with a ≥ 1 MiB buffer; avoid intermediate `String` for SAN
       unless writing PGN.
-- [ ] Release profile: `lto = "fat"`, `codegen-units = 1`, `panic = "abort"`
+- [x] Release profile: `lto = "fat"`, `codegen-units = 1`, `panic = "abort"`
       for the CLI.
-- [ ] Optional: parallel decode across games (each game decoded to a bit vector,
+- [x] Optional: parallel decode across games (each game decoded to a bit vector,
       concatenated in order, final trim applied once) — only if it does not
       compromise the streaming memory bound.
-- [ ] Publish benchmark table in `docs/architecture.md`.
+- [x] Publish benchmark table in `docs/architecture.md`.
 
 **Acceptance:** encode ≥ 150 KiB/s and decode ≥ 2 MiB/s on the reference
 machine; memory < 32 MiB for a 1 GiB input (streaming).
@@ -366,7 +374,7 @@ machine; memory < 32 MiB for a 1 GiB input (streaming).
 - [ ] `cargo install shachofen` works (if publishing to crates.io).
 - [ ] `legacy/` stays for one release with a deprecation note; removal is a
       separate decision.
-- [ ] Update `README.md`, `docs/README.md`, `docs/roadmap.md` status.
+- [x] Update `README.md`, `docs/README.md`, `docs/roadmap.md` status.
 
 **Acceptance:** a user can download a binary and round-trip the sample corpus
 without Python installed.

@@ -6,7 +6,7 @@ the software is free of vulnerabilities, and it does not replace the format
 specification and design documents linked below.
 
 > **Important:** format v0 — the current Python reference in [`legacy/`](legacy)
-> and the planned 1.x Rust implementation — is a steganographic **encoding**, not
+> and the Rust development build — is a steganographic **encoding**, not
 > encryption. It has no key, no confidentiality and no integrity protection.
 > "Anyone who knows the scheme can decode a v0 PGN" is a documented property,
 > not a vulnerability. Authenticated encryption is planned only for format v2;

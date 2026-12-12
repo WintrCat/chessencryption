@@ -1,4 +1,4 @@
-# Current architecture audit (Python, v0)
+# Shachofen architecture and Python v0 audit
 
 This document records how the original implementation works, what it depends
 on, and what we measured before starting the Rust rewrite. It is the factual
@@ -184,3 +184,38 @@ The Rust port must preserve, bit for bit:
 
 Everything else — PGN headers, SAN formatting, progress messages, memory
 layout, threading — is free to change.
+
+## Rust v0 development implementation
+
+The Rust workspace separates streaming I/O in shachofen-core from CLI file
+policy. The core uses cozy-chess (MIT) and a bounded mainline PGN parser.
+A compact key orders squares file first, then rank, converts castling to the
+king destination, and orders promotions by UCI letter. Encoding selects a
+single rank. Decoding counts earlier legal moves. Repetition checks use full
+position equality with legal en passant rights and look ahead one move for
+claimable draws.
+
+The encoder keeps two bytes of bit state and resets the reversible history
+after pawn moves and captures. The decoder processes the first game immediately,
+then groups up to 256 games, closing each batch at a game boundary after
+32,768 plies. A single game cannot exceed 32,768 plies. Up to six workers replay
+games. The ordered writer delays one move through EOF to preserve the final
+byte. Both paths buffer 1 MiB and flush after the first game. Strict mode
+also bounds the unaligned Python tail at 1 MiB.
+
+### Development measurements
+
+Linux x86-64, Intel Xeon Platinum 8573C, Rust 1.88 release profile.
+Three consecutive runs of `python tools/measure.py target/release/shachofen`
+on a seeded 1 MiB input, with other validation jobs active. Rates use
+payload bytes. Each run checked SHA-256 after recovery.
+
+| Run | Encode KiB/s | Decode KiB/s |
+|---|---:|---:|
+| 1 | 416.35 | 2325.33 |
+| 2 | 372.73 | 2749.47 |
+| 3 | 395.05 | 1908.55 |
+
+The median exceeds both speed thresholds on this host. One decode run fell
+below the target. Reference-machine and 1 GiB memory acceptance remain open.
+See [verification commands](../tools/README.md).

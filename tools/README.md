@@ -22,3 +22,36 @@ Use `generate` to refresh payloads, their PGNs and the manifest. Review changes
 against Appendix A before committing. The six rule and malformed games in
 `tests/fixtures/pgn` are fixed inputs. Fifty-move and threefold end one ply
 before the threshold to test prospective claims. Truncated ends after four bits.
+
+## Rust compatibility and resource checks
+
+```sh
+cargo build --locked --release
+cargo build --locked --example rules
+python tools/check_rules.py target/debug/examples/rules
+python tools/differential.py target/release/shachofen --random 10000
+python tools/measure.py target/release/shachofen --mib 100
+cargo bench -p shachofen-core --bench codec
+```
+
+The position check plays 10,000 seeded legal lines of 1–60 plies plus
+targeted draw and special-move scenarios. Differential tests compare game
+boundaries and UCI moves, then cross-decode payloads. The optional random
+cases are 1–24 bytes each. The resource script uses Linux RSS units and
+temporary disk space for the PGN (allow about 16 times the payload size).
+
+For sustained fuzzing, install nightly and cargo-fuzz, then run each target
+with a seeded corpus. Run each command separately for the full duration.
+
+```sh
+rustup toolchain install nightly --profile minimal
+cargo +nightly install cargo-fuzz --locked
+for t in decode pgn; do
+  mkdir -p "fuzz/corpus/$t"
+  cp tests/fixtures/*.pgn tests/fixtures/pgn/*.pgn "fuzz/corpus/$t/"
+  cargo +nightly fuzz run "$t" -- -max_total_time=86400
+done
+```
+
+The manual Extended v0 checks workflow also offers six independent four-hour
+jobs per target, a 1 GiB streaming test and a larger compatibility suite.

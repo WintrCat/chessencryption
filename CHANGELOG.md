@@ -11,6 +11,11 @@ version; see [docs/roadmap.md §14](docs/roadmap.md#14-versioning-and-release-po
 
 ### Added
 
+- Rust development CLI for format v0 with streaming encode and decode,
+  atomic file replacement, strict legacy decoding and byte statistics.
+- Python oracle, fixture hashes, differential and property tests, fuzz
+  targets, benchmarks and candidate packaging workflows.
+
 - `docs/` documentation set: architecture audit, normative format v0
   specification with test vectors, Rust rewrite roadmap, and the format v2
   design.

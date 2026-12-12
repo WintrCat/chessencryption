@@ -1,4 +1,4 @@
-# ♟️ Shachofen — Chess Encryption
+# ♟️ Shachofen — Chess encoding
 
 Encode arbitrary files as sets of chess games in PGN format, and decode them
 back losslessly.
@@ -6,9 +6,9 @@ back losslessly.
 > **Project status**
 > The original Python implementation is **frozen and archived** in
 > [`legacy/`](legacy). It remains fully usable and serves as the reference
-> implementation for the upcoming Rust rewrite.
+> implementation for the Rust v0 codec.
 >
-> The Rust workspace is in development. See **[`docs/roadmap.md`](docs/roadmap.md)**.
+> Rust encode and decode are available in development builds. See **[`docs/roadmap.md`](docs/roadmap.md)**.
 
 ### Versioning at a glance
 
@@ -49,11 +49,40 @@ cargo install --locked --path crates/shachofen-cli
 shachofen --version
 ```
 
-Only help and version are available in Rust at M1. Use Python for file
-conversion. See the [oracle instructions](tools/README.md) to verify
-the [golden corpus](tests/fixtures/manifest.json).
+## Use the Rust CLI
 
-## Usage (current Python version)
+```sh
+shachofen encode --stats legacy/test/krabs.png sample.pgn
+shachofen inspect sample.pgn
+shachofen decode sample.pgn recovered.png
+cmp legacy/test/krabs.png recovered.png
+shachofen encode legacy/test/test.txt - | shachofen decode - -
+```
+
+Both commands accept `--format v0`, `--stats`, `-q` / `--quiet` and
+`-f` / `--force`. Files are created through a temporary file in the
+destination directory. Replacement requires `--force`. A dash selects stdin
+or stdout. Streamed stdout cannot be rolled back after an error. Check the
+exit status before using the data. Diagnostics go to stderr.
+
+Decode expects standard-start mainline SAN with a result marker per game.
+Use `--strict-v0` to reproduce Python padding and incomplete-tail handling
+on other legal games. Annotations, variations and custom start positions are
+outside the supported PGN subset. Lines are limited to 64 KiB and games to
+32,768 plies. Format v0 cannot detect all damage. Verify a separate checksum.
+
+| Exit | Meaning |
+|---|---|
+| 0 | Success |
+| 1 | I/O or overwrite refusal |
+| 2 | Incorrect command or arguments |
+| 3 | Malformed PGN or unsupported format |
+| 4 | Illegal move |
+
+See the [verification instructions](tools/README.md) and
+[golden corpus](tests/fixtures/manifest.json).
+
+## Frozen Python reference
 
 ```sh
 cd legacy

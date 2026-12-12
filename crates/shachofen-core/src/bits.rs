@@ -84,14 +84,21 @@ mod tests {
         Ok(())
     }
     proptest! {
-    #[test] fn roundtrip(pairs in prop::collection::vec((any::<u8>(),0u8..=8),0..200)){
-    let mut buf=vec![];
-    let mut w=BitWriter::new(&mut buf);
-    let mut expected=vec![];
-    for (v,n) in pairs{let v=v&((1u16<<n)-1) as u8;w.push(v,n)?;expected.push((v,n));}
-    w.push(0,w.remaining()%8)?;
-    let mut r=BitReader::new(buf.as_slice());
-    for pair in expected {prop_assert_eq!(r.take_bits(pair.1)?,pair);}
-    }
+        #[test]
+        fn roundtrip(pairs in prop::collection::vec((any::<u8>(), 0u8..=8), 0..200)) {
+            let mut buf = vec![];
+            let mut w = BitWriter::new(&mut buf);
+            let mut expected = vec![];
+            for (v, n) in pairs {
+                let v = v & ((1u16 << n) - 1) as u8;
+                w.push(v, n)?;
+                expected.push((v, n));
+            }
+            w.push(0, w.remaining() % 8)?;
+            let mut r = BitReader::new(buf.as_slice());
+            for pair in expected {
+                prop_assert_eq!(r.take_bits(pair.1)?, pair);
+            }
+        }
     }
 }

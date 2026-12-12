@@ -40,3 +40,18 @@ jobs:
           done
         shell: bash
       - run: python tools/measure.py target/release/shachofen --mib 100
+  memory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --locked
+      - name: Check streaming recovery and peak RSS for 1 GiB
+        shell: bash
+        run: |
+          truncate -s 1G payload
+          /usr/bin/time -f %M -o encode.rss target/release/shachofen encode payload - |
+            /usr/bin/time -f %M -o decode.rss target/release/shachofen decode - - |
+            cmp payload -
+          cat encode.rss decode.rss
+          test "$(cat encode.rss)" -lt 32768
+          test "$(cat decode.rss)" -lt 32768

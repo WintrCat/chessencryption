@@ -33,7 +33,7 @@ tests exist.
 
 ## 2. Development setup
 
-### Rust (workspace M1)
+### Rust workspace
 
 ```sh
 # Rust 1.88 or newer
@@ -47,7 +47,8 @@ cargo fmt --check
 Optional tooling:
 
 ```sh
-cargo install cargo-deny cargo-audit cargo-fuzz --locked
+cargo +stable install cargo-deny cargo-audit --locked
+cargo +nightly install cargo-fuzz --locked
 cargo deny check
 cargo audit
 ```
