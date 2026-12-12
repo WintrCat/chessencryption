@@ -5,3 +5,12 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish = false
+
+[dependencies]
+cozy-chess = "0.3.4"
+thiserror = "2"
+arrayvec = "0.7"
+
+[dev-dependencies]
+proptest = "1"
+criterion = "0.5"

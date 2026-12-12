@@ -7,3 +7,8 @@ version = "1.0.0-dev.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
