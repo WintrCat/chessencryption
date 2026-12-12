@@ -117,3 +117,25 @@ impl Rules {
         })
     }
 }
+
+/// Rank a move by counting earlier UCI strings, expanding only its source.
+pub(crate) fn rank(board: &Board, target: Move) -> Option<(u8, u32)> {
+    let mut count = 0;
+    let mut index = 0;
+    let mut found = false;
+    let target_key = key(board, target);
+    board.generate_moves(|group| {
+        let n = group.len() as u32;
+        count += n;
+        if square(group.from) < square(target.from) {
+            index += n as u8;
+        } else if group.from == target.from {
+            for m in group {
+                found |= m == target;
+                index += u8::from(key(board, m) < target_key);
+            }
+        }
+        false
+    });
+    found.then_some((index, count))
+}

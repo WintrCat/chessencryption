@@ -1,0 +1,42 @@
+name: Extended v0 checks
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  fuzz:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [decode, pgn]
+        shard: [1, 2, 3, 4, 5, 6]
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install nightly --profile minimal
+      - run: cargo +nightly install cargo-fuzz --locked
+      - run: |
+          mkdir -p fuzz/corpus/${{ matrix.target }}
+          cp tests/fixtures/*.pgn tests/fixtures/pgn/*.pgn fuzz/corpus/${{ matrix.target }}/
+          cargo +nightly fuzz run ${{ matrix.target }} -- -max_total_time=14400
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crashes-${{ matrix.target }}-${{ matrix.shard }}
+          path: fuzz/artifacts
+  compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r tools/requirements-oracle.txt
+      - run: cargo build --release --locked
+      - run: python tools/differential.py target/release/shachofen --random 10000
+      - run: |
+          for f in legacy/test/*; do
+            target/release/shachofen encode "$f" - | target/release/shachofen decode - - | cmp "$f" -
+          done
+        shell: bash
+      - run: python tools/measure.py target/release/shachofen --mib 100

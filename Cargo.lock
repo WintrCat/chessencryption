@@ -863,6 +863,7 @@ dependencies = [
  "cozy-chess",
  "criterion",
  "proptest",
+ "rayon",
  "thiserror",
 ]
 

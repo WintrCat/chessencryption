@@ -8,6 +8,7 @@ from oracle import FIX, compare, decoded, encoded
 
 parser = argparse.ArgumentParser()
 parser.add_argument("binary")
+parser.add_argument("--random", type=int, default=0, help="additional seeded cases")
 args = parser.parse_args()
 
 
@@ -40,4 +41,10 @@ with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / str(size)
             path.write_bytes(payload)
             check(path)
+    for i in range(args.random):
+        path = Path(tmp) / str(i)
+        path.write_bytes(rng.randbytes(rng.randint(1, 24)))
+        check(path)
+        if (i + 1) % 500 == 0:
+            print(i + 1, "random payloads checked", flush=True)
 print("C1-C4 OK")

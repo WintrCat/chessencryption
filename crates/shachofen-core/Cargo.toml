@@ -10,7 +10,12 @@ publish = false
 cozy-chess = "0.3.4"
 thiserror = "2"
 arrayvec = "0.7"
+rayon = "1.11"
 
 [dev-dependencies]
 proptest = "1"
 criterion = "0.5"
+
+[[bench]]
+name = "codec"
+harness = false

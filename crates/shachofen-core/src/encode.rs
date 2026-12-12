@@ -1,6 +1,8 @@
 use crate::{
-    Count, EncodeOptions, EncodeStats, Error, add, bits::BitReader, format::chunk_width,
-    rules::Rules,
+    Count, EncodeOptions, EncodeStats, Error, add,
+    bits::BitReader,
+    format::chunk_width,
+    rules::{Rules, key, legal},
 };
 use cozy_chess::util::display_san_move;
 use std::io::{BufReader, BufWriter, Read, Write};
@@ -17,7 +19,7 @@ pub fn encode(
     let mut ply = 0;
     let mut bits = 0;
     loop {
-        let moves = rules.sorted();
+        let mut moves = legal(&rules.board);
         let terminal = ply > 0 && rules.terminal(&moves);
         let (index, n) = if terminal {
             (0, 0)
@@ -50,7 +52,10 @@ pub fn encode(
             ply = 0;
             continue;
         }
-        let m = moves[index as usize];
+        // Only the selected rank is needed, not a fully sorted list.
+        let m = *moves
+            .select_nth_unstable_by_key(index as usize, |&m| key(&rules.board, m))
+            .1;
         if ply % 2 == 0 {
             write!(dst, "{}. ", ply / 2 + 1)?;
         }

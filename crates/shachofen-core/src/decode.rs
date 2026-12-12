@@ -3,7 +3,7 @@ use crate::{
     bits::BitWriter,
     format::chunk_width,
     pgn::{self, Event},
-    rules::{key, legal},
+    rules::rank,
 };
 use cozy_chess::{Board, util::parse_san_move};
 use std::io::{BufWriter, Read, Write};
@@ -15,7 +15,7 @@ pub fn decode(
 ) -> Result<DecodeStats, Error> {
     let mut dst = Count(BufWriter::with_capacity(1 << 20, output), 0);
     let mut bits = BitWriter::new(Vec::new());
-    let mut board = Board::default();
+
     let mut stats = DecodeStats::default();
     let mut pending = None;
     // Legacy flushes only when a whole move lands on a byte boundary.
@@ -48,43 +48,101 @@ pub fn decode(
         }
         Ok(())
     };
-    stats.bytes_in = pgn::parse(input, |event| {
-        match event {
-            Event::Start => {
-                emit(pending.take(), false, &mut dst)?;
-                board = Board::default();
+    // Each batch contains whole games. Only the ordered writer knows
+    // which move is last and how many bits of it belong to the stream.
+    let mut batch = Vec::<Game>::new();
+    let mut count = 0;
+    let mut pool = None;
+    let mut consume = |games: &mut Vec<Game>| -> Result<(), Error> {
+        if games.len() >= 16 {
+            if pool.is_none() {
+                let threads = std::thread::available_parallelism()
+                    .map_or(1, usize::from)
+                    .min(6);
+                pool = Some(
+                    rayon::ThreadPoolBuilder::new()
+                        .num_threads(threads)
+                        .build()
+                        .map_err(std::io::Error::other)?,
+                );
             }
-            Event::Move(san) => {
-                let m = parse_san_move(&board, san).map_err(|_| Error::Illegal(san.into()))?;
-                let moves = legal(&board);
-                if !moves.contains(&m) {
-                    return Err(Error::Illegal(san.into()));
-                }
-                let target = key(&board, m);
-                let index = moves
-                    .iter()
-                    .filter(|&&other| key(&board, other) < target)
-                    .count() as u8;
-                emit(
-                    pending.replace((index, chunk_width(moves.len() as u32) as u8)),
-                    false,
-                    &mut dst,
-                )?;
-                board.play_unchecked(m);
+            if let Some(workers) = &pool {
+                workers.install(|| games.par_iter_mut().for_each(Game::replay));
+            }
+        } else {
+            games.iter_mut().for_each(Game::replay);
+        }
+        for game in games.drain(..) {
+            if let Some(err) = game.error {
+                return Err(err);
+            }
+            emit(pending.take(), false, &mut dst)?;
+            for item in game.ranks {
+                emit(pending.replace(item), false, &mut dst)?;
                 add(&mut stats.moves, 1)?;
             }
+            add(&mut stats.games, 1)?;
+            stats.bytes_out = dst.1;
+            if let Some(cb) = opts.progress {
+                cb(&stats)
+            }
+        }
+        Ok(())
+    };
+    let bytes_in = pgn::parse(input, |event| {
+        match event {
+            Event::Start => batch.push(Game::default()),
+            Event::Move(san) => {
+                let game = batch
+                    .last_mut()
+                    .ok_or(Error::Invalid("move outside game"))?;
+                if game.moves.len() >= 32768 {
+                    return Err(Error::Invalid("game too long"));
+                }
+                game.moves
+                    .push(ArrayString::from(san).map_err(|_| Error::Invalid("long SAN"))?);
+                count += 1;
+            }
             Event::End => {
-                add(&mut stats.games, 1)?;
-                stats.bytes_out = dst.1;
-                if let Some(cb) = opts.progress {
-                    cb(&stats)
+                if batch.len() >= 256 || count >= 32768 {
+                    consume(&mut batch)?;
+                    count = 0;
                 }
             }
         }
         Ok(())
     })?;
+    consume(&mut batch)?;
+    stats.bytes_in = bytes_in;
     emit(pending, true, &mut dst)?;
     dst.flush()?;
     stats.bytes_out = dst.1;
     Ok(stats)
+}
+
+use arrayvec::ArrayString;
+use rayon::prelude::*;
+
+#[derive(Default)]
+struct Game {
+    moves: Vec<ArrayString<12>>,
+    ranks: Vec<(u8, u8)>,
+    error: Option<Error>,
+}
+impl Game {
+    fn replay(&mut self) {
+        let mut board = Board::default();
+        self.ranks.reserve(self.moves.len());
+        for san in &self.moves {
+            let Some((m, index, count)) = parse_san_move(&board, san)
+                .ok()
+                .and_then(|m| rank(&board, m).map(|(i, n)| (m, i, n)))
+            else {
+                self.error = Some(Error::Illegal(san.to_string()));
+                return;
+            };
+            self.ranks.push((index, chunk_width(count) as u8));
+            board.play_unchecked(m);
+        }
+    }
 }
