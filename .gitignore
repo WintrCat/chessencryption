@@ -24,3 +24,7 @@ config.json
 temp
 public
 media
+
+/fuzz/target/
+/fuzz/artifacts/
+/fuzz/corpus/

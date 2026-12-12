@@ -27,3 +27,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r tools/requirements-oracle.txt
       - run: python tools/oracle.py selftest
+      - run: cargo build --locked --release
+      - run: python tools/differential.py target/release/shachofen
+      - run: cargo build --locked --example rules
+      - run: python tools/check_rules.py target/debug/examples/rules

@@ -1,0 +1,28 @@
+[package]
+name = "shachofen-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+shachofen-core = { path = "../crates/shachofen-core" }
+
+[workspace]
+
+[[bin]]
+name = "decode"
+path = "fuzz_targets/decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pgn"
+path = "fuzz_targets/pgn.rs"
+test = false
+doc = false
+bench = false
