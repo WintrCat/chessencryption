@@ -239,11 +239,11 @@ branch merged into `main` after its acceptance criteria pass.
 ### M0 — Freeze the reference (0.5 day)
 
 - [x] Tag the Python state `legacy-v0` before deleting anything else.
-- [ ] Pin the oracle dependency: create `tools/requirements-oracle.txt` with
+- [x] Pin the oracle dependency: create `tools/requirements-oracle.txt` with
       `chess==2.0.0`.
-- [ ] Add `tools/oracle.py` with `encode`, `decode` and `compare` subcommands.
-- [ ] Generate the initial fixture corpus (see §8).
-- [ ] Record SHA-256 of every fixture and of its decoded output.
+- [x] Add `tools/oracle.py` with `encode`, `decode` and `compare` subcommands.
+- [x] Generate the initial fixture corpus (see §8).
+- [x] Record SHA-256 of every fixture and of its decoded output.
 
 **Acceptance:** `python tools/oracle.py selftest` passes on the existing
 `legacy/test/` samples and on 0/1/2/…-byte inputs.
