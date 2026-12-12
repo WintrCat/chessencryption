@@ -37,7 +37,7 @@ impl<R: Read> BitReader<R> {
     }
 }
 pub struct BitWriter<W> {
-    output: W,
+    pub(crate) output: W,
     pool: u16,
     bits: u8,
 }
