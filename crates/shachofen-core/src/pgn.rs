@@ -14,6 +14,7 @@ pub fn parse(
     let mut src = BufReader::new(input);
     let mut line = String::new();
     let (mut active, mut played, mut seen) = (false, false, false);
+    let mut needs_move = false;
     let mut bytes = 0;
     loop {
         line.clear();
@@ -35,7 +36,7 @@ pub fn parse(
             continue;
         }
         if text.starts_with('[') {
-            if played {
+            if played || needs_move {
                 return Err(Error::Invalid("missing result"));
             }
             let (name, value) = text
@@ -68,6 +69,9 @@ pub fn parse(
                 active = true;
             }
             if matches!(token, "*" | "1-0" | "0-1" | "1/2-1/2") {
+                if needs_move {
+                    return Err(Error::Invalid("move number without move"));
+                }
                 receive(Event::End)?;
                 active = false;
                 played = false;
@@ -76,11 +80,12 @@ pub fn parse(
             }
             let mut san = token;
             if let Some((number, rest)) = token.split_once('.') {
-                if number.is_empty() || !number.bytes().all(|c| c.is_ascii_digit()) {
+                if needs_move || number.is_empty() || !number.bytes().all(|c| c.is_ascii_digit()) {
                     return Err(Error::Invalid("bad move number"));
                 }
                 san = rest.strip_prefix("..").unwrap_or(rest);
                 if san.is_empty() {
+                    needs_move = true;
                     continue;
                 }
             }
@@ -88,6 +93,7 @@ pub fn parse(
                 return Err(Error::Invalid("bad move token"));
             }
             receive(Event::Move(san))?;
+            needs_move = false;
             played = true;
         }
     }

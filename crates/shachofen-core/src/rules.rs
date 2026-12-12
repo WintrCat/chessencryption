@@ -139,3 +139,41 @@ pub(crate) fn rank(board: &Board, target: Move) -> Option<(u8, u32)> {
     });
     found.then_some((index, count))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cozy_chess::util::display_uci_move;
+
+    #[test]
+    fn ranks_match_uci_in_special_positions() {
+        for fen in [
+            "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+            "4k3/P7/8/8/8/8/8/4K3 w - - 0 1",
+            "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
+        ] {
+            let b: Board = fen.parse().unwrap();
+            let mut list = legal(&b);
+            list.sort_by_key(|&m| display_uci_move(&b, m).to_string());
+            for (i, &m) in list.iter().enumerate() {
+                assert_eq!(rank(&b, m), Some((i as u8, list.len() as u32)));
+            }
+        }
+    }
+
+    #[test]
+    fn material_and_terminal_states() {
+        for (fen, expected) in [
+            ("4k1n1/8/8/8/8/8/8/4K1N1 w - - 0 1", false),
+            ("4k3/8/8/8/8/8/8/4K1N1 w - - 0 1", true),
+            ("7k/6Q1/6K1/8/8/8/8/8 b - - 0 1", true),
+            ("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1", true),
+        ] {
+            let rules = Rules {
+                board: fen.parse().unwrap(),
+                ..Default::default()
+            };
+            assert_eq!(rules.terminal(&rules.sorted()), expected);
+        }
+    }
+}

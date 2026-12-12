@@ -30,6 +30,7 @@ fn atomic() {
     for (text, code) in [
         ("1. e4 e5 2. Bh6 *", 4),
         ("1. a3", 3),
+        ("1. *", 3),
         ("1. a3 *", 3),
         ("", 3),
         ("[bad]\n*", 3),
@@ -71,4 +72,24 @@ fn usage() {
         .assert()
         .success()
         .stdout("");
+}
+
+#[cfg(unix)]
+#[test]
+fn non_utf8_paths_and_missing_source() {
+    use std::os::unix::ffi::OsStrExt;
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join(std::ffi::OsStr::from_bytes(b"input-\xff"));
+    let out = dir.path().join("out");
+    cli().arg("encode").arg(&input).arg(&out).assert().code(1);
+    assert!(!out.exists());
+    fs::write(&input, [0xff]).unwrap();
+    cli().arg("encode").arg(&input).arg(&out).assert().success();
+    cli()
+        .arg("decode")
+        .arg(&out)
+        .arg("-")
+        .assert()
+        .success()
+        .stdout(vec![0xff]);
 }

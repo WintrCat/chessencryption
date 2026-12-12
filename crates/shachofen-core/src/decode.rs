@@ -52,6 +52,7 @@ pub fn decode(
     // which move is last and how many bits of it belong to the stream.
     let mut batch = Vec::<Game>::new();
     let mut count = 0;
+    let mut first = true;
     let mut pool = None;
     let mut consume = |games: &mut Vec<Game>| -> Result<(), Error> {
         if games.len() >= 16 {
@@ -82,6 +83,9 @@ pub fn decode(
                 add(&mut stats.moves, 1)?;
             }
             add(&mut stats.games, 1)?;
+            if stats.games == 1 {
+                dst.flush()?;
+            }
             stats.bytes_out = dst.1;
             if let Some(cb) = opts.progress {
                 cb(&stats)
@@ -104,8 +108,9 @@ pub fn decode(
                 count += 1;
             }
             Event::End => {
-                if batch.len() >= 256 || count >= 32768 {
+                if first || batch.len() >= 256 || count >= 32768 {
                     consume(&mut batch)?;
+                    first = false;
                     count = 0;
                 }
             }

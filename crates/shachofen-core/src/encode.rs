@@ -41,6 +41,9 @@ pub fn encode(
         if n == 0 {
             writeln!(dst, "*")?;
             add(&mut stats.games, 1)?;
+            if stats.games == 1 {
+                dst.flush()?;
+            }
             stats.bytes_out = dst.1;
             if let Some(cb) = opts.progress {
                 cb(&stats)

@@ -1,4 +1,9 @@
 fn main() {
+    if let Ok(head) = std::fs::read_to_string("../../.git/HEAD") {
+        if let Some(reference) = head.trim().strip_prefix("ref: ") {
+            println!("cargo:rerun-if-changed=../../.git/{reference}");
+        }
+    }
     println!("cargo:rerun-if-changed=../../.git/HEAD");
     if let Ok(result) = std::process::Command::new("git")
         .args(["rev-parse", "--short", "HEAD"])

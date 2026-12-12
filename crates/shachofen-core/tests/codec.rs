@@ -23,3 +23,20 @@ proptest! {
  prop_assert_eq!(out,data);
  }
 }
+
+#[test]
+fn parallel_batches_preserve_game_order_and_final_width() {
+    let data: Vec<u8> = (0..4096).map(|i| (i * 137) as u8).collect();
+    let mut pgn = Vec::new();
+    let stats = encode(&data[..], &mut pgn, &Default::default()).unwrap();
+    assert!(stats.games > 16);
+    let mut out = Vec::new();
+    decode(&pgn[..], &mut out, &Default::default()).unwrap();
+    assert_eq!(data, out);
+}
+
+#[test]
+fn rejects_oversized_lines() {
+    let bytes = vec![b' '; 65537];
+    assert!(decode(&bytes[..], std::io::sink(), &Default::default()).is_err());
+}
