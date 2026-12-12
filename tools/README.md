@@ -55,3 +55,12 @@ done
 
 The manual Extended v0 checks workflow also offers six independent four-hour
 jobs per target, a 1 GiB streaming test and a larger compatibility suite.
+
+## Dependency checks
+
+The extended workflow runs `cargo audit` and `cargo deny --locked check`.
+Use the locked dependency graph when reviewing new licences and sources.
+The current graph pulls two versions each of windows-sys and windows-link
+through separate upstream packages. Keep duplicate warnings visible until
+the upstream version requirements converge. Review the paths with
+`cargo tree --locked --target all --duplicates`.

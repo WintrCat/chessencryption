@@ -55,3 +55,12 @@ jobs:
           cat encode.rss decode.rss
           test "$(cat encode.rss)" -lt 32768
           test "$(cat decode.rss)" -lt 32768
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable install --locked cargo-audit --version 0.23.0
+      - run: cargo +stable install --locked cargo-deny --version 0.22.3
+      - run: cargo audit
+      - run: cargo deny --locked check
