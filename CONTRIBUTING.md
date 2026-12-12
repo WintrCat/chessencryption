@@ -33,7 +33,7 @@ tests exist.
 
 ## 2. Development setup
 
-### Rust (once the workspace exists — roadmap M1)
+### Rust (workspace M1)
 
 ```sh
 # Rust 1.88 or newer

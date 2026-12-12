@@ -1,0 +1,15 @@
+[package]
+name = "shachofen-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "shachofen"
+path = "src/main.rs"
+
+[dependencies]
+clap = "4.5"
+shachofen-core = { path = "../shachofen-core" }

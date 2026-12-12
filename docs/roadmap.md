@@ -250,11 +250,11 @@ branch merged into `main` after its acceptance criteria pass.
 
 ### M1 — Workspace scaffolding (0.5 day)
 
-- [ ] `cargo new --lib crates/shachofen-core`, `cargo new --bin crates/shachofen-cli`.
-- [ ] Workspace `Cargo.toml`, `rust-toolchain.toml`, `rustfmt.toml`.
-- [ ] `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` in CI.
-- [ ] `README.md` updated: status, install, usage, links to `docs/`.
-- [ ] `.gitignore` for `/target`, `*.pgn` outputs, `.venv`.
+- [x] `cargo new --lib crates/shachofen-core`, `cargo new --bin crates/shachofen-cli`.
+- [x] Workspace `Cargo.toml`, `rust-toolchain.toml`, `rustfmt.toml`.
+- [x] `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` in CI.
+- [x] `README.md` updated: status, install, usage, links to `docs/`.
+- [x] `.gitignore` for `/target`, `*.pgn` outputs, `.venv`.
 
 **Acceptance:** CI green on Linux, macOS and Windows; `cargo run -p
 shachofen-cli -- --help` works.

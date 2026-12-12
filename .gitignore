@@ -10,7 +10,8 @@ venv/
 *.pdb
 
 # Generated payloads and local scratch files
-output.pgn
+*.pgn
+!/tests/fixtures/**/*.pgn
 *.decoded
 *.recovered
 

@@ -8,14 +8,14 @@ back losslessly.
 > [`legacy/`](legacy). It remains fully usable and serves as the reference
 > implementation for the upcoming Rust rewrite.
 >
-> The Rust rewrite is planned in detail in **[`docs/roadmap.md`](docs/roadmap.md)**.
+> The Rust workspace is in development. See **[`docs/roadmap.md`](docs/roadmap.md)**.
 
 ### Versioning at a glance
 
 | Generation | Implementation | Format(s) | Release line |
 |-----------:|----------------|-----------|--------------|
 | 0 | Python reference in [`legacy/`](legacy) | v0 | tag `legacy-v0` |
-| 1 | Rust rewrite (planned) | v0 | `1.x.y` |
+| 1 | Rust rewrite (in progress) | v0 | `1.x.y` |
 | 2 | Rust + encrypted format (planned) | v0 and v2 | `2.x.y` |
 
 There is **no format v1**: the Rust rewrite is a new implementation of format
@@ -36,6 +36,22 @@ integrity check.
 - Format specification: [`docs/format-v0.md`](docs/format-v0.md)
 - Implementation audit: [`docs/architecture.md`](docs/architecture.md)
 - Rust rewrite roadmap: [`docs/roadmap.md`](docs/roadmap.md)
+
+## Rust development build
+
+Install [rustup](https://rustup.rs/) and run from the repository root.
+The workspace pins Rust 1.88.0 with rustfmt and Clippy.
+
+```sh
+cargo run --locked -p shachofen-cli -- --help
+cargo test --locked --workspace
+cargo install --locked --path crates/shachofen-cli
+shachofen --version
+```
+
+Only help and version are available in Rust at M1. Use Python for file
+conversion. See the [oracle instructions](tools/README.md) to verify
+the [golden corpus](tests/fixtures/manifest.json).
 
 ## Usage (current Python version)
 
@@ -79,6 +95,9 @@ not in a public issue.
 ## Repository layout
 
 ```
+crates/          Rust core and CLI workspace
+tools/           Python compatibility oracle
+tests/fixtures/  golden payloads, PGNs and SHA-256 manifest
 docs/            design, format spec, roadmap, v1 criteria and v2 design
 legacy/          frozen Python implementation and sample payloads
 .github/         issue and pull-request templates
